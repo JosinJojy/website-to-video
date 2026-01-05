@@ -14,6 +14,9 @@ export interface BrowserAction {
   selector?: string;
   value?: string;
   description?: string;
+  timestamp?: number;
+  duration?: number;
+  coordinates?: { x: number; y: number };
 }
 
 

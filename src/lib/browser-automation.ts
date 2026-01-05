@@ -116,8 +116,14 @@ export async function runAgenticSession(url: string, instructions: string): Prom
         }
 
         // 3. Execute Plan
+        const startTime = Date.now();
+        console.log(`[Agent] Starting execution at ${startTime}`);
+
         for (const action of actions) {
             if (action.action === "done") break;
+
+            // Time relative to start of video execution (approx)
+            action.timestamp = Date.now() - startTime;
 
             try {
                 console.log(`[Agent] Executing: ${action.action} ${action.selector || ""} ${action.value || ""}`);
@@ -127,9 +133,19 @@ export async function runAgenticSession(url: string, instructions: string): Prom
                         if (action.selector) {
                             const el = page.locator(action.selector).first();
                             await el.waitFor({ state: 'visible', timeout: 8000 });
+
+                            // Capture coordinates for zoom
+                            const box = await el.boundingBox();
+                            if (box) {
+                                action.coordinates = {
+                                    x: box.x + box.width / 2,
+                                    y: box.y + box.height / 2
+                                };
+                            }
+
                             // Highlight before clicking for video clarity
                             await el.evaluate((node) => { (node as HTMLElement).style.border = '2px solid red'; });
-                            await page.waitForTimeout(500);
+                            await page.waitForTimeout(500); // Visual pause
                             await el.click({ timeout: 5000 });
                         }
                         break;
@@ -137,6 +153,16 @@ export async function runAgenticSession(url: string, instructions: string): Prom
                         if (action.selector && action.value) {
                             const el = page.locator(action.selector).first();
                             await el.waitFor({ state: 'visible', timeout: 8000 });
+
+                            // Capture coordinates for zoom
+                            const box = await el.boundingBox();
+                            if (box) {
+                                action.coordinates = {
+                                    x: box.x + box.width / 2,
+                                    y: box.y + box.height / 2
+                                };
+                            }
+
                             await el.evaluate((node) => { (node as HTMLElement).style.border = '2px solid blue'; });
                             await el.fill(action.value, { timeout: 5000 });
                         }
@@ -158,6 +184,9 @@ export async function runAgenticSession(url: string, instructions: string): Prom
                         if (action.value) await page.goto(action.value, { waitUntil: "domcontentloaded" });
                         break;
                 }
+
+                // Calculate duration
+                action.duration = (Date.now() - startTime) - (action.timestamp || 0);
 
                 actionsTaken.push(action);
                 await page.waitForTimeout(1000);

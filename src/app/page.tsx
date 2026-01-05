@@ -1,22 +1,33 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Play, Download, ExternalLink, Sparkles } from "lucide-react";
+import {
+  Loader2,
+  Play,
+  Download,
+  ExternalLink,
+  Sparkles,
+  Wand2,
+} from "lucide-react";
 import clsx from "clsx";
 
 export default function Home() {
   const [url, setUrl] = useState("");
   const [instructions, setInstructions] = useState("");
   const [loading, setLoading] = useState(false);
+  const [refining, setRefining] = useState(false);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [actions, setActions] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setRefining(false);
     setError(null);
     setVideoUrl(null);
+    setActions([]);
     setStatusMessage("Initializing AI Agent...");
 
     try {
@@ -49,12 +60,38 @@ export default function Home() {
       }
 
       setVideoUrl(data.videoUrl);
+      setActions(data.actions); // Save actions for refinement
       setStatusMessage("Video generated successfully!");
     } catch (err: any) {
       setError(err.message);
       setStatusMessage("");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRefine = async () => {
+    if (!videoUrl || !actions.length) return;
+
+    setRefining(true);
+    setError(null);
+
+    try {
+      const response = await fetch("/api/refine-video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ videoUrl, actions }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Refinement failed");
+
+      setVideoUrl(data.videoUrl); // Update to refined video
+      setActions([]); // Clear actions to prevent double refinement for now? Or keep them.
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setRefining(false);
     }
   };
 
@@ -135,10 +172,10 @@ export default function Home() {
 
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || refining}
                 className={clsx(
                   "w-full py-4 rounded-xl font-bold text-lg transition-all flex items-center justify-center gap-2 shadow-lg hover:shadow-blue-500/25",
-                  loading
+                  loading || refining
                     ? "bg-slate-800 text-slate-400 cursor-not-allowed"
                     : "bg-blue-600 hover:bg-blue-500 text-white active:scale-[0.98]"
                 )}
@@ -179,6 +216,7 @@ export default function Home() {
                   controls
                   className="w-full h-full object-contain"
                   autoPlay
+                  key={videoUrl} // Force re-render on url change
                 />
               ) : (
                 <div className="text-center space-y-4 p-8">
@@ -198,15 +236,41 @@ export default function Home() {
             </div>
 
             {videoUrl && (
-              <div className="flex gap-4 fade-in">
-                <a
-                  href={videoUrl}
-                  download={`autodemo-recording-${Date.now()}.mp4`}
-                  className="flex-1 py-3 px-6 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-medium flex items-center justify-center gap-2 transition-colors border border-white/5"
-                >
-                  <Download className="size-4" />
-                  Download MP4
-                </a>
+              <div className="flex flex-col gap-3 fade-in">
+                <div className="flex gap-4">
+                  <button
+                    onClick={handleRefine}
+                    disabled={refining || !actions.length}
+                    className={clsx(
+                      "flex-1 py-3 px-6 rounded-xl font-medium flex items-center justify-center gap-2 transition-all border border-purple-500/20",
+                      refining
+                        ? "bg-purple-900/20 text-purple-300 cursor-wait"
+                        : "bg-purple-600/10 hover:bg-purple-600/20 text-purple-300 hover:text-purple-200"
+                    )}
+                  >
+                    {refining ? (
+                      <Loader2 className="animate-spin size-4" />
+                    ) : (
+                      <Wand2 className="size-4" />
+                    )}
+                    {refining ? "Polishing Video..." : "Refine with AI"}
+                  </button>
+
+                  <a
+                    href={videoUrl}
+                    download={`autodemo-recording-${Date.now()}.mp4`}
+                    className="flex-1 py-3 px-6 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-medium flex items-center justify-center gap-2 transition-colors border border-white/5"
+                  >
+                    <Download className="size-4" />
+                    Download MP4
+                  </a>
+                </div>
+                {actions.length > 0 && !refining && (
+                  <p className="text-center text-xs text-slate-500">
+                    ✨ Pro Tip: "Refine" adds professional subtitles derived
+                    from AI actions.
+                  </p>
+                )}
               </div>
             )}
 

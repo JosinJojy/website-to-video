@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AI Demo Video SaaS
 
-## Getting Started
+An AI-powered application that turns website URLs into professional marketing demo videos. It uses intelligent agentic workflows to navigate websites, record interactions, and automatically refine the footage with dynamic zoom effects.
 
-First, run the development server:
+## Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **Automated Recording**: Navigates websites using Playwright, controlled by Gemini AI vision.
+- **AI Agent Navigation**: Interprets natural language instructions (e.g., "Search for X", "Click Y") to perform actions.
+- **Professional Refinement**: Post-processes raw screen recordings using FFmpeg.
+  - **Dynamic Zoom/Pan**: Automatically zooms in on user interactions (clicks, typing) to create a curated "demo" look.
+  - High-quality MP4 output.
+- **Modern UI**: Built with Next.js, TailwindCSS, and Lucide Icons.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Tech Stack
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Framework**: Next.js 16 (App Router)
+- **AI**: Google Gemini (Actions & Vision)
+- **Automation**: Playwright
+- **Video Processing**: FFmpeg (via `@ffmpeg-installer` & `fluent-ffmpeg`)
+- **Styling**: TailwindCSS
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Setup & Running
 
-## Learn More
+1.  **Install Dependencies**:
 
-To learn more about Next.js, take a look at the following resources:
+    ```bash
+    npm install
+    ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+2.  **Environment Variables**:
+    Create a `.env.local` file and add your Gemini API key:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+    ```env
+    GEMINI_API_KEY=your_api_key_here
+    ```
 
-## Deploy on Vercel
+3.  **Run Development Server**:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+    ```bash
+    npm run dev
+    ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+4.  **Usage**:
+    - Open `http://localhost:3000`.
+    - Enter a URL and instructions (e.g. "Go to youtube.com and search for 'Funny Cats'").
+    - Click "Generate Video".
+    - Once recorded, click "Refine with AI" to add professional zoom effects.
+
+## Project Structure
+
+- `src/app`: Next.js pages and API routes.
+- `src/lib/ai-agent.ts`: Logic for the AI agent (Gemini) that plans and executes browser actions.
+- `src/lib/browser-automation.ts`: Playwright handlers for recording the screen.
+- `src/lib/video-refiner-v2.ts`: FFmpeg video processing logic (Zoom/Pan filtering).
+- `public/videos`: generated raw and refined video files.
+
+## Notes
+
+- **FFmpeg**: Uses a local static binary via `@ffmpeg-installer` to ensure compatibility without system-wide installation.
+- **Windows Support**: Includes specialized logic ("Filter Scripts") to handle complex FFmpeg commands on Windows systems.
