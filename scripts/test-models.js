@@ -1,10 +1,9 @@
 
-const { GoogleGenerativeAI } = require("@google/generative-ai");
-const fs = require("fs");
-const path = require("path");
+const https = require('https');
+const fs = require('fs');
+const path = require('path');
 
 async function main() {
-  // Try to read .env.local manually since we are running with node directly
   let apiKey = process.env.GEMINI_API_KEY;
   
   if (!apiKey) {
@@ -23,40 +22,40 @@ async function main() {
   }
 
   if (!apiKey || apiKey === "YOUR_GEMINI_API_KEY_HERE") {
-    console.error("Please ensure GEMINI_API_KEY is set in .env.local with a valid key.");
+    console.error("No valid API key found.");
     return;
   }
 
   console.log("Using API Key ending in:", apiKey.slice(-4));
 
-  const genAI = new GoogleGenerativeAI(apiKey);
-  const model = genAI.getGenerativeModel({ model: "gemini-pro" }); // Dummy model to get client
-  
-  // There isn't a direct "listModels" on the instance in some versions, 
-  // but looking at source/docs, it is usually on the class or via HTTP.
-  // The SDK might not expose listModels easily in the simplified client.
-  // Let's try a raw REST call if SDK fails, but SDK usually has `getGenerativeModel`.
-  // Actually, newer SDKs expose it on the GoogleGenerativeAI instance or we iterate?
-  // Wait, the SDK doesn't seem to have `listModels`.
-  
-  // Let's try a standard model that should exist: gemini-pro
-  console.log("Testing gemini-pro...");
-  try {
-      const m = genAI.getGenerativeModel({ model: "gemini-pro" });
-      await m.generateContent("Hello");
-      console.log("SUCCESS: gemini-pro works.");
-  } catch (e) {
-      console.log("FAILED: gemini-pro", e.message);
-  }
+  const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`;
 
-   console.log("Testing gemini-1.5-flash...");
-  try {
-      const m = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-      await m.generateContent("Hello");
-      console.log("SUCCESS: gemini-1.5-flash works.");
-  } catch (e) {
-      console.log("FAILED: gemini-1.5-flash", e.message);
-  }
+  https.get(url, (res) => {
+    let data = '';
+    res.on('data', chunk => data += chunk);
+    res.on('end', () => {
+      try {
+        const json = JSON.parse(data);
+        if (json.error) {
+            console.error("API Error:", json.error);
+        } else if (json.models) {
+            console.log("Available Models:");
+            json.models.forEach(m => {
+                if (m.supportedGenerationMethods && m.supportedGenerationMethods.includes("generateContent")) {
+                     console.log(`- ${m.name}`);
+                }
+            });
+        } else {
+            console.log("Unexpected response:", json);
+        }
+      } catch (e) {
+        console.error("Error parsing JSON:", e);
+        console.log("Raw response:", data);
+      }
+    });
+  }).on('error', (e) => {
+    console.error("Request error:", e);
+  });
 }
 
 main();

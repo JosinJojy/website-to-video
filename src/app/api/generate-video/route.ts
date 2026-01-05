@@ -1,7 +1,6 @@
 
 import { NextRequest, NextResponse } from "next/server";
-import { interpretInstructions } from "@/lib/ai-agent";
-import { generateVideo } from "@/lib/browser-automation";
+import { runAgenticSession } from "@/lib/browser-automation";
 
 export async function POST(req: NextRequest) {
     try {
@@ -15,40 +14,27 @@ export async function POST(req: NextRequest) {
             );
         }
 
-        // 1. Interpret instructions using Gemini
-        console.log("Interpreting instructions...");
-        const actions = await interpretInstructions(instructions, url);
+        // Run Agentic Session
+        console.log("Starting Agentic Session...");
+        const result = await runAgenticSession(url, instructions);
 
-        if (actions.length === 0) {
+        if (!result || !result.videoUrl) {
             return NextResponse.json(
-                { error: "Failed to interpret instructions or no actions generated." },
-                { status: 500 }
-            );
-        }
-
-        console.log("Generated Actions:", actions);
-
-        // 2. Generate Video using Playwright
-        console.log("Generating video...");
-        const videoUrl = await generateVideo(url, actions);
-
-        if (!videoUrl) {
-            return NextResponse.json(
-                { error: "Failed to record video." },
+                { error: "Failed to record video or session failed." },
                 { status: 500 }
             );
         }
 
         return NextResponse.json({
             success: true,
-            videoUrl: videoUrl,
-            actions: actions // Return actions for debugging/display
+            videoUrl: result.videoUrl,
+            actions: result.actionsTaken
         });
 
-    } catch (error) {
+    } catch (error: any) {
         console.error("API Error:", error);
         return NextResponse.json(
-            { error: "Internal Server Error" },
+            { error: error.message || "Internal Server Error" },
             { status: 500 }
         );
     }
